@@ -1,113 +1,178 @@
-const baseDatos = {
-    mensualidadesActivas: ['ABC123', 'XYZ789', 'DEF456'], // Placas con pago al día
+const bd = {
+    usuarios: [], // { doc, nombre, telefono, estado: 'ACTIVO' | 'INACTIVO' }
+    vehiculos: [], // { placa, doc_usuario }
     celdas: [
-        { id: 1, estado: 'LIBRE' },
-        { id: 2, estado: 'LIBRE' },
-        { id: 3, estado: 'LIBRE' },
-        { id: 4, estado: 'LIBRE' },
-        { id: 5, estado: 'LIBRE' }
+        { id: 'A1', estado: 'LIBRE' }, { id: 'A2', estado: 'LIBRE' },
+        { id: 'B1', estado: 'LIBRE' }, { id: 'B2', estado: 'MANTENIMIENTO' }
     ],
-    movimientos: [] // Vehículos actualmente dentro
+    movimientos: []
 };
 
-// Elementos del DOM
-const formEntrada = document.getElementById('form-entrada');
-const selectCelda = document.getElementById('celda');
-const listaVehiculos = document.getElementById('lista-vehiculos');
-const mensajeSistema = document.getElementById('mensaje-sistema');
-
-// Inicializar el sistema
-function inicializar() {
-    actualizarSelectCeldas();
-    actualizarTablaVehiculos();
-}
-
-// Actualizar el menú desplegable de celdas libres
-function actualizarSelectCeldas() {
-    selectCelda.innerHTML = '<option value="">Seleccione una celda...</option>';
-    baseDatos.celdas.forEach(celda => {
-        if (celda.estado === 'LIBRE') {
-            const option = document.createElement('option');
-            option.value = celda.id;
-            option.textContent = `Celda ${celda.id}`;
-            selectCelda.appendChild(option);
-        }
-    });
-}
-
-// Mostrar mensajes en pantalla
-function mostrarMensaje(texto, tipo) {
-    mensajeSistema.textContent = texto;
-    mensajeSistema.className = `mensaje ${tipo}`;
-    setTimeout(() => { mensajeSistema.textContent = ''; }, 4000);
-}
-
-// RF01, RF02, RF03, RF04: Registrar Entrada
-formEntrada.addEventListener('submit', function(e) {
-    e.preventDefault();
+// --- NAVEGACIÓN ---
+function mostrarSeccion(idSeccion) {
+    document.querySelectorAll('.panel').forEach(panel => panel.classList.add('oculto'));
+    document.getElementById(idSeccion).classList.remove('oculto');
     
-    const placa = document.getElementById('placa').value.toUpperCase();
-    const idCelda = parseInt(document.getElementById('celda').value);
-    const novedad = document.getElementById('novedad').value;
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+}
 
-    // Validación de Mensualidad (RF02)
-    if (!baseDatos.mensualidadesActivas.includes(placa)) {
-        mostrarMensaje('Error: El vehículo no tiene una mensualidad activa o registrada.', 'error');
+function mostrarMensaje(texto, tipo) {
+    const msj = document.getElementById('mensaje-sistema');
+    msj.textContent = texto; msj.className = `mensaje ${tipo}`;
+    setTimeout(() => msj.textContent = '', 3500);
+}
+
+// --- MÓDULO: GESTIÓN DE USUARIOS
+document.getElementById('form-usuario').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const doc = document.getElementById('doc-usuario').value;
+    const nombre = document.getElementById('nom-usuario').value;
+    const tel = document.getElementById('tel-usuario').value;
+    const placa = document.getElementById('placa-usuario').value.toUpperCase();
+
+    if (bd.usuarios.find(u => u.doc === doc)) {
+        mostrarMensaje('Error: El documento ya está registrado.', 'error');
+        return;
+    }
+    if (bd.vehiculos.find(v => v.placa === placa)) {
+        mostrarMensaje('Error: La placa ya está asociada a otro vehículo.', 'error');
         return;
     }
 
-    // Registrar en movimientos
-    const fechaHora = new Date();
-    baseDatos.movimientos.push({
-        placa: placa,
-        idCelda: idCelda,
-        horaEntrada: fechaHora.toLocaleTimeString(),
-        novedad: novedad
-    });
-
-    // Ocupar Celda (RF03)
-    const celdaIndex = baseDatos.celdas.findIndex(c => c.id === idCelda);
-    baseDatos.celdas[celdaIndex].estado = 'OCUPADA';
-
-    mostrarMensaje('Entrada registrada exitosamente.', 'exito');
-    formEntrada.reset();
-    actualizarSelectCeldas();
-    actualizarTablaVehiculos();
+    bd.usuarios.push({ doc, nombre, telefono: tel, estado: 'ACTIVO' });
+    bd.vehiculos.push({ placa, doc_usuario: doc }); // Asociación obligatoria
+    
+    mostrarMensaje('Usuario y vehículo registrados con éxito.', 'exito');
+    this.reset();
+    renderizarUsuarios();
 });
 
-// RF05: Registrar Salida
-function registrarSalida(placa, idCelda) {
-    // Eliminar de movimientos (simulando que se guarda en historial)
-    baseDatos.movimientos = baseDatos.movimientos.filter(mov => mov.placa !== placa);
-
-    // Liberar Celda
-    const celdaIndex = baseDatos.celdas.findIndex(c => c.id === idCelda);
-    baseDatos.celdas[celdaIndex].estado = 'LIBRE';
-
-    mostrarMensaje(`Salida del vehículo ${placa} registrada. Celda ${idCelda} liberada.`, 'exito');
-    actualizarSelectCeldas();
-    actualizarTablaVehiculos();
+function alternarEstadoUsuario(doc) {
+    const usuario = bd.usuarios.find(u => u.doc === doc);
+    usuario.estado = usuario.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
+    mostrarMensaje(`Estado del usuario actualizado a ${usuario.estado}`, 'exito');
+    renderizarUsuarios();
 }
 
-// Actualizar la vista de la tabla
-function actualizarTablaVehiculos() {
-    listaVehiculos.innerHTML = '';
-    baseDatos.movimientos.forEach(mov => {
-        const fila = document.createElement('tr');
-        fila.innerHTML = `
-            <td><strong>${mov.placa}</strong></td>
-            <td>Celda ${mov.idCelda}</td>
-            <td>${mov.horaEntrada}</td>
-            <td>${mov.novedad || 'Ninguna'}</td>
-            <td>
-                <button class="btn-danger" onclick="registrarSalida('${mov.placa}', ${mov.idCelda})">
-                    Registrar Salida
-                </button>
-            </td>
-        `;
-        listaVehiculos.appendChild(fila);
+function renderizarUsuarios() {
+    const tbody = document.getElementById('lista-usuarios');
+    tbody.innerHTML = '';
+    bd.usuarios.forEach(u => {
+        const vehiculo = bd.vehiculos.find(v => v.doc_usuario === u.doc);
+        const btnClass = u.estado === 'ACTIVO' ? 'btn-danger' : 'btn-warning';
+        const btnText = u.estado === 'ACTIVO' ? 'Inactivar' : 'Activar';
+        
+        tbody.innerHTML += `
+            <tr>
+                <td>${u.doc}</td><td>${u.nombre}</td><td>${vehiculo ? vehiculo.placa : 'N/A'}</td>
+                <td><strong>${u.estado}</strong></td>
+                <td><button class="${btnClass}" onclick="alternarEstadoUsuario('${u.doc}')">${btnText}</button></td>
+            </tr>`;
     });
 }
 
-// Iniciar
-inicializar();
+// --- MÓDULO: GESTIÓN DE CELDAS
+document.getElementById('form-celda').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const idCelda = document.getElementById('id-celda').value.toUpperCase();
+
+    if (bd.celdas.find(c => c.id === idCelda)) {
+        mostrarMensaje('Error: La celda ya existe.', 'error');
+        return;
+    }
+
+    bd.celdas.push({ id: idCelda, estado: 'LIBRE' });
+    mostrarMensaje(`Celda ${idCelda} creada exitosamente.`, 'exito');
+    this.reset();
+    actualizarVistasCeldas();
+});
+
+function alternarMantenimiento(idCelda) {
+    const celda = bd.celdas.find(c => c.id === idCelda);
+    if (celda.estado === 'OCUPADA') {
+        mostrarMensaje('No se puede modificar una celda ocupada.', 'error');
+        return;
+    }
+    celda.estado = celda.estado === 'LIBRE' ? 'MANTENIMIENTO' : 'LIBRE';
+    actualizarVistasCeldas();
+}
+
+function actualizarVistasCeldas() {
+    // 1. Actualizar Dashboard Visual (Grid)
+    const grid = document.getElementById('grid-celdas');
+    grid.innerHTML = '';
+    bd.celdas.forEach(c => {
+        const div = document.createElement('div');
+        div.className = `celda-item estado-${c.estado}`;
+        div.innerHTML = `${c.id}<br><small>${c.estado}</small>`;
+        div.onclick = () => alternarMantenimiento(c.id);
+        grid.appendChild(div);
+    });
+
+    // 2. Actualizar Select de Entrada (Solo Libres)
+    const select = document.getElementById('celda');
+    select.innerHTML = '<option value="">Seleccione una celda...</option>';
+    bd.celdas.filter(c => c.estado === 'LIBRE').forEach(c => {
+        select.innerHTML += `<option value="${c.id}">Celda ${c.id}</option>`;
+    });
+}
+
+// --- MÓDULO: OPERACIÓN DE ENTRADAS Y SALIDAS (ACTUALIZADO) ---
+document.getElementById('form-entrada').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const placa = document.getElementById('placa').value.toUpperCase();
+    const idCelda = document.getElementById('celda').value;
+    const novedad = document.getElementById('novedad').value;
+
+    // Validación integrada: ¿Existe el vehículo y su dueño está ACTIVO?
+    const vehiculo = bd.vehiculos.find(v => v.placa === placa);
+    if (!vehiculo) {
+        mostrarMensaje('Error: Vehículo no registrado en el sistema.', 'error');
+        return;
+    }
+    const usuario = bd.usuarios.find(u => u.doc === vehiculo.doc_usuario);
+    if (usuario.estado !== 'ACTIVO') {
+        mostrarMensaje('Error: El usuario asociado está inactivo (Mensualidad pendiente).', 'error');
+        return;
+    }
+
+    // Registrar Entrada
+    bd.movimientos.push({ placa, idCelda, hora: new Date().toLocaleTimeString(), novedad });
+    bd.celdas.find(c => c.id === idCelda).estado = 'OCUPADA';
+    
+    mostrarMensaje('Entrada registrada exitosamente.', 'exito');
+    this.reset();
+    actualizarVistasCeldas();
+    renderizarMovimientos();
+});
+
+function registrarSalida(placa, idCelda) {
+    bd.movimientos = bd.movimientos.filter(m => m.placa !== placa);
+    bd.celdas.find(c => c.id === idCelda).estado = 'LIBRE';
+    mostrarMensaje(`Salida del vehículo ${placa} registrada.`, 'exito');
+    actualizarVistasCeldas();
+    renderizarMovimientos();
+}
+
+function renderizarMovimientos() {
+    const tbody = document.getElementById('lista-vehiculos');
+    tbody.innerHTML = '';
+    bd.movimientos.forEach(m => {
+        tbody.innerHTML += `
+            <tr>
+                <td><strong>${m.placa}</strong></td><td>${m.idCelda}</td><td>${m.hora}</td>
+                <td><button class="btn-danger" onclick="registrarSalida('${m.placa}', '${m.idCelda}')">Salida</button></td>
+            </tr>`;
+    });
+}
+
+// --- INICIALIZACIÓN ---
+actualizarVistasCeldas();
+renderizarUsuarios();
+renderizarMovimientos();
+
+bd.usuarios.push({ doc: "1035", nombre: "Usuario Prueba", telefono: "300", estado: 'ACTIVO' });
+bd.vehiculos.push({ placa: "ABC123", doc_usuario: "1035" });
+bd.vehiculos.push({ placa: "FCY411", doc_usuario: "1035" });
+renderizarUsuarios();

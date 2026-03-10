@@ -3,54 +3,120 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Autos Colombia - Iteración 1</title>
+    <title>Autos Colombia - Sistema de Gestión</title>
     <link rel="stylesheet" href="C:\Users\santi\Proyectos\Autos_Colombia\css\styles.css">
 </head>
 <body>
     <div class="container">
         <header>
             <h1>Parqueadero Autos Colombia</h1>
-            <h2>Gestión de Entradas y Salidas</h2>
+            <nav class="nav-menu">
+                <button class="tab-btn active" onclick="mostrarSeccion('sec-operacion')">Entradas y Salidas</button>
+                <button class="tab-btn" onclick="mostrarSeccion('sec-usuarios')">Gestión de Usuarios</button>
+                <button class="tab-btn" onclick="mostrarSeccion('sec-celdas')">Gestión de Celdas</button>
+            </nav>
         </header>
 
-        <section class="panel">
-            <h3>Registrar Entrada</h3>
-            <form id="form-entrada">
-                <div class="form-group">
-                    <label for="placa">Placa del Vehículo:</label>
-                    <input type="text" id="placa" placeholder="Ej: ABC123" required>
+        <div id="mensaje-sistema" class="mensaje"></div>
+
+        <section id="sec-operacion" class="panel seccion-activa">
+            <h2>Operación Diaria</h2>
+            <div class="grid-2-col">
+                <div>
+                    <h3>Registrar Entrada</h3>
+                    <form id="form-entrada">
+                        <div class="form-group">
+                            <label for="placa">Placa del Vehículo:</label>
+                            <input type="text" id="placa" placeholder="Ej: ABC123" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="celda">Asignar Celda:</label>
+                            <select id="celda" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="novedad">Novedades (Opcional):</label>
+                            <textarea id="novedad" rows="2"></textarea>
+                        </div>
+                        <button type="submit" class="btn-primary">Registrar Ingreso</button>
+                    </form>
                 </div>
-                <div class="form-group">
-                    <label for="celda">Asignar Celda:</label>
-                    <select id="celda" required>
-                        </select>
+                <div>
+                    <h3>Vehículos en Parqueadero</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Placa</th><th>Celda</th><th>Entrada</th><th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-vehiculos"></tbody>
+                    </table>
                 </div>
-                <div class="form-group">
-                    <label for="novedad">Novedades (Opcional):</label>
-                    <textarea id="novedad" rows="2" placeholder="Rayones, golpes, etc."></textarea>
-                </div>
-                <button type="submit" class="btn-primary">Registrar Ingreso</button>
-            </form>
-            <div id="mensaje-sistema" class="mensaje"></div>
+            </div>
         </section>
 
-        <section class="panel">
-            <h3>Vehículos en Parqueadero</h3>
-            <table id="tabla-vehiculos">
-                <thead>
-                    <tr>
-                        <th>Placa</th>
-                        <th>Celda</th>
-                        <th>Hora Entrada</th>
-                        <th>Novedad</th>
-                        <th>Acción</th>
-                    </tr>
-                </thead>
-                <tbody id="lista-vehiculos">
-                    </tbody>
-            </table>
+        <section id="sec-usuarios" class="panel oculto">
+            <h2>Directorio de Clientes</h2>
+            <div class="grid-2-col">
+                <div>
+                    <h3>Nuevo Cliente</h3>
+                    <form id="form-usuario">
+                        <div class="form-group">
+                            <label for="doc-usuario">Documento:</label>
+                            <input type="text" id="doc-usuario" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="nom-usuario">Nombre Completo:</label>
+                            <input type="text" id="nom-usuario" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="tel-usuario">Teléfono:</label>
+                            <input type="text" id="tel-usuario" required>
+                        </div>
+                        <h4>Vehículo Asociado</h4>
+                        <div class="form-group">
+                            <label for="placa-usuario">Placa:</label>
+                            <input type="text" id="placa-usuario" required>
+                        </div>
+                        <button type="submit" class="btn-primary">Guardar Usuario</button>
+                    </form>
+                </div>
+                <div>
+                    <h3>Usuarios Registrados</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Documento</th><th>Nombre</th><th>Placa</th><th>Estado</th><th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-usuarios"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-celdas" class="panel oculto">
+            <h2>Dashboard de Celdas</h2>
+            <div class="grid-2-col">
+                <div>
+                    <h3>Agregar Nueva Celda</h3>
+                    <form id="form-celda">
+                        <div class="form-group">
+                            <label for="id-celda">Identificador de Celda:</label>
+                            <input type="text" id="id-celda" placeholder="Ej: A1, B2" required>
+                        </div>
+                        <button type="submit" class="btn-primary">Crear Celda</button>
+                    </form>
+                    <p class="nota">Haz clic en una celda del panel derecho para cambiar su estado a Mantenimiento o Habilitarla.</p>
+                </div>
+                <div>
+                    <h3>Mapa Visual</h3>
+                    <div id="grid-celdas" class="celda-grid">
+                        </div>
+                </div>
+            </div>
         </section>
     </div>
     <script src="C:\Users\santi\Proyectos\Autos_Colombia\js\app.js"></script>
 </body>
 </html>
+

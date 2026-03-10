@@ -7,13 +7,35 @@ body {
 }
 
 .container {
-    max-width: 900px;
+    max-width: 1100px;
     margin: auto;
 }
 
 header {
     text-align: center;
-    margin-bottom: 30px;
+    margin-bottom: 20px;
+}
+
+.nav-menu {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.tab-btn {
+    padding: 10px 20px;
+    border: none;
+    background-color: #ddd;
+    cursor: pointer;
+    font-size: 16px;
+    border-radius: 5px;
+    transition: 0.3s;
+}
+
+.tab-btn.active, .tab-btn:hover {
+    background-color: #0056b3;
+    color: white;
 }
 
 .panel {
@@ -21,65 +43,56 @@ header {
     padding: 20px;
     border-radius: 8px;
     box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    margin-bottom: 20px;
 }
 
-.form-group {
-    margin-bottom: 15px;
+.oculto { display: none; }
+.seccion-activa { display: block; }
+
+.grid-2-col {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 20px;
 }
 
-label {
-    display: block;
-    font-weight: bold;
-    margin-bottom: 5px;
-}
-
+.form-group { margin-bottom: 15px; }
+label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
 input, select, textarea {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    box-sizing: border-box;
+    width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;
 }
 
-.btn-primary {
-    background-color: #0056b3;
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    cursor: pointer;
-    border-radius: 4px;
-    font-size: 16px;
-}
+.btn-primary { background-color: #0056b3; color: white; border: none; padding: 10px 15px; cursor: pointer; border-radius: 4px; width: 100%; }
+.btn-primary:hover { background-color: #004494; }
+.btn-danger { background-color: #dc3545; color: white; border: none; padding: 5px 10px; cursor: pointer; border-radius: 4px; }
+.btn-warning { background-color: #ffc107; color: black; border: none; padding: 5px 10px; cursor: pointer; border-radius: 4px; }
 
-.btn-primary:hover {
-    background-color: #004494;
-}
+table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
 
-.btn-danger {
-    background-color: #dc3545;
-    color: white;
-    border: none;
-    padding: 5px 10px;
-    cursor: pointer;
-    border-radius: 4px;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 15px;
-}
-
-th, td {
-    padding: 12px;
-    text-align: left;
-    border-bottom: 1px solid #ddd;
-}
-
-.mensaje {
-    margin-top: 15px;
-    font-weight: bold;
-}
+.mensaje { text-align: center; font-weight: bold; margin-bottom: 15px; height: 20px;}
 .exito { color: #28a745; }
 .error { color: #dc3545; }
+
+/* Estilos para el Dashboard de Celdas */
+.celda-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.celda-item {
+    padding: 20px 10px;
+    text-align: center;
+    border-radius: 6px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    transition: transform 0.2s;
+}
+
+.celda-item:hover { transform: scale(1.05); }
+.estado-LIBRE { background-color: #28a745; }
+.estado-OCUPADA { background-color: #dc3545; }
+.estado-MANTENIMIENTO { background-color: #ffc107; color: #333; }
+.nota { font-size: 12px; color: #666; margin-top: 10px;}
