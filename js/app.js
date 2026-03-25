@@ -1,11 +1,12 @@
 const bd = {
-    usuarios: [], // { doc, nombre, telefono, estado: 'ACTIVO' | 'INACTIVO' }
+    usuarios: [], // { doc, nombre, telefono, estado, fechaVencimiento }
     vehiculos: [], // { placa, doc_usuario }
     celdas: [
         { id: 'A1', estado: 'LIBRE' }, { id: 'A2', estado: 'LIBRE' },
         { id: 'B1', estado: 'LIBRE' }, { id: 'B2', estado: 'MANTENIMIENTO' }
     ],
-    movimientos: []
+    movimientos: [],
+    transacciones: [] // NUEVO: Historial de pagos
 };
 
 // --- NAVEGACIÓN ---
@@ -23,7 +24,7 @@ function mostrarMensaje(texto, tipo) {
     setTimeout(() => msj.textContent = '', 3500);
 }
 
-// --- MÓDULO: GESTIÓN DE USUARIOS
+// --- MÓDULO: GESTIÓN DE USUARIOS ---
 document.getElementById('form-usuario').addEventListener('submit', function(e) {
     e.preventDefault();
     const doc = document.getElementById('doc-usuario').value;
@@ -40,10 +41,12 @@ document.getElementById('form-usuario').addEventListener('submit', function(e) {
         return;
     }
 
-    bd.usuarios.push({ doc, nombre, telefono: tel, estado: 'ACTIVO' });
-    bd.vehiculos.push({ placa, doc_usuario: doc }); // Asociación obligatoria
+    // Nace VENCIDO por defecto y con fecha de hoy, debe pagar para activarse
+    const hoy = new Date().toISOString().split('T')[0];
+    bd.usuarios.push({ doc, nombre, telefono: tel, estado: 'VENCIDO', fechaVencimiento: hoy });
+    bd.vehiculos.push({ placa, doc_usuario: doc });
     
-    mostrarMensaje('Usuario y vehículo registrados con éxito.', 'exito');
+    mostrarMensaje('Usuario registrado. Por favor proceda a Facturación.', 'exito');
     this.reset();
     renderizarUsuarios();
 });
@@ -59,20 +62,23 @@ function renderizarUsuarios() {
     const tbody = document.getElementById('lista-usuarios');
     tbody.innerHTML = '';
     bd.usuarios.forEach(u => {
-        const vehiculo = bd.vehiculos.find(v => v.doc_usuario === u.doc);
+        // Soporte para múltiples vehículos (como tienes en tus datos de prueba)
+        const vehiculosAsociados = bd.vehiculos.filter(v => v.doc_usuario === u.doc).map(v => v.placa).join(', ');
         const btnClass = u.estado === 'ACTIVO' ? 'btn-danger' : 'btn-warning';
         const btnText = u.estado === 'ACTIVO' ? 'Inactivar' : 'Activar';
+        const estadoEstilo = u.estado === 'ACTIVO' ? 'color: green;' : 'color: red;';
         
         tbody.innerHTML += `
             <tr>
-                <td>${u.doc}</td><td>${u.nombre}</td><td>${vehiculo ? vehiculo.placa : 'N/A'}</td>
-                <td><strong>${u.estado}</strong></td>
+                <td>${u.doc}</td><td>${u.nombre}</td><td>${vehiculosAsociados || 'N/A'}</td>
+                <td>${u.fechaVencimiento}</td>
+                <td style="${estadoEstilo} font-weight:bold;">${u.estado}</td>
                 <td><button class="${btnClass}" onclick="alternarEstadoUsuario('${u.doc}')">${btnText}</button></td>
             </tr>`;
     });
 }
 
-// --- MÓDULO: GESTIÓN DE CELDAS
+// --- MÓDULO: GESTIÓN DE CELDAS ---
 document.getElementById('form-celda').addEventListener('submit', function(e) {
     e.preventDefault();
     const idCelda = document.getElementById('id-celda').value.toUpperCase();
@@ -99,7 +105,6 @@ function alternarMantenimiento(idCelda) {
 }
 
 function actualizarVistasCeldas() {
-    // 1. Actualizar Dashboard Visual (Grid)
     const grid = document.getElementById('grid-celdas');
     grid.innerHTML = '';
     bd.celdas.forEach(c => {
@@ -110,7 +115,6 @@ function actualizarVistasCeldas() {
         grid.appendChild(div);
     });
 
-    // 2. Actualizar Select de Entrada (Solo Libres)
     const select = document.getElementById('celda');
     select.innerHTML = '<option value="">Seleccione una celda...</option>';
     bd.celdas.filter(c => c.estado === 'LIBRE').forEach(c => {
@@ -118,26 +122,26 @@ function actualizarVistasCeldas() {
     });
 }
 
-// --- MÓDULO: OPERACIÓN DE ENTRADAS Y SALIDAS (ACTUALIZADO) ---
+// --- MÓDULO: ENTRADAS Y SALIDAS ---
 document.getElementById('form-entrada').addEventListener('submit', function(e) {
     e.preventDefault();
     const placa = document.getElementById('placa').value.toUpperCase();
     const idCelda = document.getElementById('celda').value;
     const novedad = document.getElementById('novedad').value;
 
-    // Validación integrada: ¿Existe el vehículo y su dueño está ACTIVO?
     const vehiculo = bd.vehiculos.find(v => v.placa === placa);
     if (!vehiculo) {
-        mostrarMensaje('Error: Vehículo no registrado en el sistema.', 'error');
-        return;
+        return mostrarMensaje('Error: Vehículo no registrado en el sistema.', 'error');
     }
     const usuario = bd.usuarios.find(u => u.doc === vehiculo.doc_usuario);
-    if (usuario.estado !== 'ACTIVO') {
-        mostrarMensaje('Error: El usuario asociado está inactivo (Mensualidad pendiente).', 'error');
-        return;
+    
+    // Validación de Integración: ¿Está al día con los pagos?
+    if (usuario.estado !== 'ACTIVO' || new Date(usuario.fechaVencimiento) < new Date()) {
+        usuario.estado = 'VENCIDO'; // Asegura la actualización visual
+        renderizarUsuarios();
+        return mostrarMensaje('Error: Mensualidad VENCIDA. Diríjase a Facturación.', 'error');
     }
 
-    // Registrar Entrada
     bd.movimientos.push({ placa, idCelda, hora: new Date().toLocaleTimeString(), novedad });
     bd.celdas.find(c => c.id === idCelda).estado = 'OCUPADA';
     
@@ -167,12 +171,123 @@ function renderizarMovimientos() {
     });
 }
 
+// --- MÓDULO: PAGOS Y FACTURACIÓN (NUEVO) ---
+let clientePagoActual = null;
+
+function buscarClientePago() {
+    const placaBuscada = document.getElementById('buscar-pago').value.toUpperCase();
+    const vehiculo = bd.vehiculos.find(v => v.placa === placaBuscada);
+    
+    if (!vehiculo) return mostrarMensaje('Placa no encontrada.', 'error');
+    
+    const usuario = bd.usuarios.find(u => u.doc === vehiculo.doc_usuario);
+    clientePagoActual = { usuario, vehiculo };
+
+    document.getElementById('pago-nombre').textContent = usuario.nombre;
+    document.getElementById('pago-placa').textContent = vehiculo.placa;
+    document.getElementById('pago-doc').textContent = usuario.doc;
+    document.getElementById('pago-vence').textContent = usuario.fechaVencimiento;
+    
+    const spanEstado = document.getElementById('pago-estado');
+    spanEstado.textContent = usuario.estado;
+    spanEstado.className = `etiqueta ${usuario.estado === 'ACTIVO' ? 'activo' : 'vencido'}`;
+
+    document.getElementById('tarjeta-cliente-pago').classList.remove('oculto');
+}
+
+function procesarPago() {
+    if (!clientePagoActual) return;
+    
+    const valor = document.getElementById('pago-valor').value;
+    const usuario = clientePagoActual.usuario;
+    const placa = clientePagoActual.vehiculo.placa;
+
+    // Calcular nueva vigencia (suma 1 mes)
+    let fecha = new Date(usuario.fechaVencimiento);
+    if (fecha < new Date()) fecha = new Date(); // Si estaba vencido, empieza desde hoy
+    fecha.setMonth(fecha.getMonth() + 1);
+    
+    usuario.fechaVencimiento = fecha.toISOString().split('T')[0];
+    usuario.estado = 'ACTIVO'; // Se activa al pagar
+
+    // Guardar transacción
+    const transaccion = {
+        id: 'TXN-' + Math.floor(Math.random() * 10000),
+        fecha: new Date().toLocaleString(),
+        placa: placa,
+        valor: valor,
+        estado: 'APROBADA'
+    };
+    bd.transacciones.push(transaccion);
+
+    mostrarMensaje('Pago procesado correctamente.', 'exito');
+    document.getElementById('tarjeta-cliente-pago').classList.add('oculto');
+    document.getElementById('buscar-pago').value = '';
+    
+    renderizarUsuarios();
+    renderizarHistorialPagos();
+    generarComprobante(transaccion, usuario);
+}
+
+function generarComprobante(txn, usuario) {
+    const body = document.getElementById('recibo-body');
+    body.innerHTML = `
+        <p><strong>ID Transacción:</strong> <span>${txn.id}</span></p>
+        <p><strong>Fecha:</strong> <span>${txn.fecha.split(',')[0]}</span></p>
+        <p><strong>Cliente:</strong> <span>${usuario.nombre}</span></p>
+        <p><strong>Placa:</strong> <span>${txn.placa}</span></p>
+        <hr>
+        <p><strong>TOTAL PAGADO:</strong> <span>$${txn.valor}</span></p>
+        <div class="recibo-alerta">Nueva vigencia: <br>${usuario.fechaVencimiento}</div>
+    `;
+    document.getElementById('modal-recibo').classList.remove('oculto');
+}
+
+function cerrarRecibo() { document.getElementById('modal-recibo').classList.add('oculto'); }
+
+function renderizarHistorialPagos() {
+    const tbody = document.getElementById('lista-transacciones');
+    tbody.innerHTML = '';
+    bd.transacciones.forEach(t => {
+        const color = t.estado === 'APROBADA' ? 'green' : 'red';
+        const btnAnular = t.estado === 'APROBADA' 
+            ? `<button class="btn-danger" onclick="anularPago('${t.id}', '${t.placa}')">Anular</button>` 
+            : `<small>Anulada</small>`;
+
+        tbody.innerHTML += `
+            <tr>
+                <td>${t.id}</td><td>${t.fecha.split(',')[0]}</td><td><strong>${t.placa}</strong></td>
+                <td>$${t.valor}</td><td style="color:${color}; font-weight:bold;">${t.estado}</td>
+                <td>${btnAnular}</td>
+            </tr>`;
+    });
+}
+
+function anularPago(idTxn, placa) {
+    const motivo = prompt("Administrador: Motivo de la anulación:");
+    if (!motivo) return mostrarMensaje('Anulación cancelada.', 'error');
+
+    const txn = bd.transacciones.find(t => t.id === idTxn);
+    txn.estado = 'ANULADA';
+
+    // Se revoca el estado del usuario
+    const vehiculo = bd.vehiculos.find(v => v.placa === placa);
+    const usuario = bd.usuarios.find(u => u.doc === vehiculo.doc_usuario);
+    usuario.estado = 'VENCIDO';
+    usuario.fechaVencimiento = new Date().toISOString().split('T')[0];
+
+    mostrarMensaje(`Transacción anulada.`, 'exito');
+    renderizarHistorialPagos();
+    renderizarUsuarios();
+}
+
 // --- INICIALIZACIÓN ---
 actualizarVistasCeldas();
-renderizarUsuarios();
 renderizarMovimientos();
+renderizarHistorialPagos();
 
-bd.usuarios.push({ doc: "1035", nombre: "Usuario Prueba", telefono: "300", estado: 'ACTIVO' });
+// TUS DATOS DE PRUEBA ORIGINALES, AHORA CON FECHA DE VENCIMIENTO SIMULADA (Vencido)
+bd.usuarios.push({ doc: "1035", nombre: "Usuario Prueba", telefono: "300", estado: 'VENCIDO', fechaVencimiento: '2023-01-01' });
 bd.vehiculos.push({ placa: "ABC123", doc_usuario: "1035" });
 bd.vehiculos.push({ placa: "FCY411", doc_usuario: "1035" });
 renderizarUsuarios();

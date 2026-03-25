@@ -14,7 +14,7 @@
                 <button class="tab-btn active" onclick="mostrarSeccion('sec-operacion')">Entradas y Salidas</button>
                 <button class="tab-btn" onclick="mostrarSeccion('sec-usuarios')">Gestión de Usuarios</button>
                 <button class="tab-btn" onclick="mostrarSeccion('sec-celdas')">Gestión de Celdas</button>
-            </nav>
+                <button class="tab-btn" onclick="mostrarSeccion('sec-pagos')">Pagos y Facturación</button> </nav>
         </header>
 
         <div id="mensaje-sistema" class="mensaje"></div>
@@ -85,7 +85,7 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>Documento</th><th>Nombre</th><th>Placa</th><th>Estado</th><th>Acción</th>
+                                <th>Documento</th><th>Nombre</th><th>Placa(s)</th><th>Vence</th><th>Estado</th><th>Acción</th>
                             </tr>
                         </thead>
                         <tbody id="lista-usuarios"></tbody>
@@ -110,13 +110,45 @@
                 </div>
                 <div>
                     <h3>Mapa Visual</h3>
-                    <div id="grid-celdas" class="celda-grid">
+                    <div id="grid-celdas" class="celda-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-pagos" class="panel oculto">
+            <h2>Facturación y Renovación</h2>
+            <div class="grid-2-col">
+                <div>
+                    <h3>Registrar Pago</h3>
+                    <div class="form-group" style="display: flex; gap: 10px;">
+                        <input type="text" id="buscar-pago" placeholder="Buscar por Placa..." style="flex: 1;">
+                        <button class="btn-primary" style="width: auto;" onclick="buscarClientePago()">Buscar</button>
+                    </div>
+                    
+                    <div id="tarjeta-cliente-pago" class="tarjeta-info oculto">
+                        <h4 id="pago-nombre">---</h4>
+                        <p>Placa: <strong id="pago-placa">---</strong> | Doc: <span id="pago-doc">---</span></p>
+                        <p>Estado actual: <span id="pago-estado" class="etiqueta">---</span></p>
+                        <p>Vencimiento: <strong id="pago-vence">---</strong></p>
+                        <hr>
+                        <div class="form-group">
+                            <label>Valor a Pagar:</label>
+                            <input type="number" id="pago-valor" value="120000" required>
                         </div>
+                        <button class="btn-success" onclick="procesarPago()">Confirmar Pago y Renovar</button>
+                    </div>
+                </div>
+                <div>
+                    <h3>Historial de Transacciones (Auditoría)</h3>
+                    <table>
+                        <thead><tr><th>TXN</th><th>Fecha</th><th>Placa</th><th>Valor</th><th>Estado</th><th>Acciones</th></tr></thead>
+                        <tbody id="lista-transacciones"></tbody>
+                    </table>
                 </div>
             </div>
         </section>
     </div>
+
     <script src="C:\Users\santi\Proyectos\Autos_Colombia\js\app.js"></script>
 </body>
 </html>
-

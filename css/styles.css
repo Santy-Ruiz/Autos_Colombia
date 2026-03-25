@@ -96,3 +96,27 @@ th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
 .estado-OCUPADA { background-color: #dc3545; }
 .estado-MANTENIMIENTO { background-color: #ffc107; color: #333; }
 .nota { font-size: 12px; color: #666; margin-top: 10px;}
+
+.btn-success { background-color: #28a745; color: white; border: none; padding: 10px 15px; cursor: pointer; border-radius: 4px; width: 100%; font-weight: bold;}
+.btn-success:hover { background-color: #218838; }
+
+.tarjeta-info { background: #f8f9fa; border: 1px solid #ddd; padding: 15px; border-radius: 6px; margin-top: 15px; }
+.etiqueta { padding: 4px 8px; border-radius: 4px; font-weight: bold; color: white; }
+.etiqueta.activo { background-color: #28a745; }
+.etiqueta.vencido { background-color: #dc3545; }
+
+/* Estilos del Modal */
+.modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.modal-content { background: white; padding: 25px; border-radius: 8px; width: 400px; max-width: 90%; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+.recibo-header { text-align: center; border-bottom: 2px dashed #ccc; padding-bottom: 10px; margin-bottom: 15px; }
+.recibo-body p { margin: 5px 0; font-size: 15px; display: flex; justify-content: space-between;}
+.recibo-alerta { background: #d4edda; color: #155724; padding: 10px; border-radius: 5px; text-align: center; font-weight: bold; margin-top: 15px; border: 1px solid #c3e6cb;}
+.recibo-footer { margin-top: 20px; display: flex; gap: 10px; justify-content: space-between; }
+
+/* Ocultar elementos al imprimir */
+@media print {
+    body * { visibility: hidden; }
+    #modal-recibo, #modal-recibo * { visibility: visible; }
+    #modal-recibo { position: absolute; left: 0; top: 0; background: transparent; width: 100%;}
+    .recibo-footer { display: none; }
+}
